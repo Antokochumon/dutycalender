@@ -8,8 +8,6 @@
   <meta name="onesignal" content="true">
   <title>Duty Calendar 2026</title>
 
-  
-
   <!-- OneSignal SDK for push notifications - MUST load first -->
   <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 
@@ -21,11 +19,11 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
   <script async src="https://www.googletagmanager.com/gtm.js?id=G-KD4VC7ENN5"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-</script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+  </script>
 
   <style>
     :root {
@@ -449,6 +447,7 @@
         <div class="menu-actions">
           <button class="btn btn-secondary" onclick="showAnalytics(); toggleMobileMenu();"><span>📊</span> View Analytics</button>
           <button class="btn btn-outline" onclick="exportToPDF(); toggleMobileMenu();"><span>📄</span> Export PDF</button>
+          <button class="btn btn-outline" onclick="exportToJSON(); toggleMobileMenu();"><span>💾</span> Export Backup (JSON)</button>
           <button class="btn btn-outline" onclick="toggleTheme();"><span id="mobileThemeIcon">🌙</span> <span id="mobileThemeText">Toggle Theme</span></button>
           <button class="btn btn-outline" onclick="showNotesView(); toggleMobileMenu();"><span>📝</span> View All Notes</button>
         </div>
@@ -504,6 +503,7 @@
           <button class="btn btn-primary" onclick="addDuty()" id="addBtn"><span>➕</span> Add Duty</button>
           <button class="btn btn-danger" onclick="removeDuty()" id="removeBtn"><span>🗑️</span> Remove</button>
           <button class="btn btn-outline" onclick="showNotesView()"><span>📝</span> View Notes</button>
+          <button class="btn btn-outline" onclick="exportToJSON()"><span>💾</span> Export Backup (JSON)</button>
         </div>
       </div>
 
@@ -1610,6 +1610,64 @@
       doc.text(`Total Duties: ${duties.length}`, 20, 55);
       doc.save(`duty_calendar_${new Date().toISOString().slice(0,10)}.pdf`);
       showNotification('Export Successful', 'PDF has been generated', 'success');
+    }
+
+    // NEW: JSON backup export
+    function exportToJSON() {
+      try {
+        const backup = {
+          app: "Duty Calendar",
+          schemaVersion: 1,
+          exportedAt: new Date().toISOString(),
+
+          duties: JSON.parse(localStorage.getItem('duties') || '[]'),
+          dutyNotes: JSON.parse(localStorage.getItem('dutyNotes') || '[]'),
+          todoItems: JSON.parse(localStorage.getItem('todoItems') || '[]'),
+
+          notificationSettings: JSON.parse(
+            localStorage.getItem('notificationSettings') || '{}'
+          ),
+
+          customNotifications: JSON.parse(
+            localStorage.getItem('customNotifications') || '[]'
+          ),
+
+          theme: localStorage.getItem('theme') || 'light'
+        };
+
+        const json = JSON.stringify(backup, null, 2);
+        const blob = new Blob([json], {
+          type: 'application/json;charset=utf-8'
+        });
+
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+
+        link.href = url;
+        link.download = `duty_calendar_backup_${new Date()
+          .toISOString().slice(0, 10)}.json`;
+
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+        URL.revokeObjectURL(url);
+
+        showNotification(
+          'Backup Successful',
+          'Your Duty Calendar backup has been downloaded.',
+          'success'
+        );
+
+      } catch (error) {
+        console.error('Backup export error:', error);
+
+        showNotification(
+          'Backup Failed',
+          'Could not export your data. Please try again.',
+          'error'
+        );
+      }
     }
 
     function handleTouchStart(e) { touchStartX = e.changedTouches[0].screenX; }
